@@ -193,17 +193,22 @@ IsaacSim_ReinforcementLearning/
 │           ├── cobot_env_cfg.py
 │           ├── agents/                 # RSL-RL & rl_games PPO configs
 │           └── mdp/                    # observations, rewards, terminations, ik
-├── scripts/
-│   ├── list_envs.py                    # List/verify registered tasks
-│   ├── zero_agent.py                   # Scripted state-machine pick-and-place (single robot)
-│   ├── zero_agent_multi.py             # Scripted pick-and-place (vectorized multi-robot)
-│   ├── random_agent.py                 # Random/dummy agent (action-space sanity check)
-│   ├── manual.py                       # Keyboard teleop + state/debug recorder
-│   ├── gripper.py                      # Isolated gripper grasp diagnostic
-│   ├── debug_grasp_offset.py           # Wrist vs virtual-TCP offset check
-│   ├── pickup_debug_logger.py          # CSV logger used by play.py --pickup_debug
-│   ├── rsl_rl/{train,play,cli_args}.py # RSL-RL (PPO) training & evaluation
-│   └── rl_games/{train,play}.py        # rl_games training & evaluation
+├── scripts/                            # Layout mirrors the IsaacLab repo
+│   ├── environments/
+│   │   ├── list_envs.py                # List/verify registered tasks
+│   │   ├── random_agent.py             # Random/dummy agent (action-space sanity check)
+│   │   ├── state_machine/
+│   │   │   ├── zero_agent.py           # Scripted pick-and-place (single robot)
+│   │   │   └── zero_agent_multi.py     # Scripted pick-and-place (vectorized multi-robot)
+│   │   └── teleoperation/
+│   │       └── manual.py               # Keyboard teleop + state/debug recorder
+│   ├── tools/
+│   │   ├── gripper.py                  # Isolated gripper grasp diagnostic
+│   │   └── debug_grasp_offset.py       # Wrist vs virtual-TCP offset check
+│   └── reinforcement_learning/
+│       ├── rsl_rl/                     # train.py, play.py, cli_args.py,
+│       │                               #   pickup_debug_logger.py (RSL-RL / PPO)
+│       └── rl_games/                   # train.py, play.py (rl_games)
 ├── docs/PROJECT_GUIDE.md               # End-to-end project walkthrough
 ├── IsaacSim_Cornerstone_Report.pdf     # Project report
 ├── IsaacSim_Cornerstone_ppt.pdf        # Project slides
@@ -247,7 +252,7 @@ IsaacSim_ReinforcementLearning/
 ### 1. List available tasks
 
 ```bash
-python scripts/list_envs.py
+python scripts/environments/list_envs.py
 ```
 
 ### 2. Sanity-check the environment
@@ -257,10 +262,10 @@ correctly, and print the offsets that fix the wrist-vs-TCP issue:
 
 ```bash
 # Random-action agent (action-space sanity check)
-python scripts/random_agent.py --task=Template-Cobot-RL-v0
+python scripts/environments/random_agent.py --task=Template-Cobot-RL-v0
 
 # Verify the virtual TCP offset (~[0, 0, 0.18] from wrist_3_link)
-python scripts/debug_grasp_offset.py --task=Template-Cobot-RL-v0 --num_envs=1
+python scripts/tools/debug_grasp_offset.py --task=Template-Cobot-RL-v0 --num_envs=1
 ```
 
 ### 3. Run the scripted pick-and-place demo
@@ -271,23 +276,23 @@ pick-and-place sequence. It runs on the absolute-IK task `Template-Cobot-v0`:
 
 ```bash
 # Single robot (strongest, most reliable demo)
-python scripts/zero_agent.py --task=Template-Cobot-v0 --num_envs=1
+python scripts/environments/state_machine/zero_agent.py --task=Template-Cobot-v0 --num_envs=1
 
 # Multi-robot vectorized demo (per-environment state machine)
-python scripts/zero_agent_multi.py --task=Template-Cobot-v0 --num_envs=16
+python scripts/environments/state_machine/zero_agent_multi.py --task=Template-Cobot-v0 --num_envs=16
 ```
 
 ### 4. Train a policy
 
 ```bash
 # Headless, many parallel envs (fastest):
-python scripts/rsl_rl/train.py --task=Template-Cobot-RL-v0 --headless
+python scripts/reinforcement_learning/rsl_rl/train.py --task=Template-Cobot-RL-v0 --headless
 
 # Watch training in the viewer:
-python scripts/rsl_rl/train.py --task=Template-Cobot-RL-v0 --num_envs=32
+python scripts/reinforcement_learning/rsl_rl/train.py --task=Template-Cobot-RL-v0 --num_envs=32
 
 # Record videos during training:
-python scripts/rsl_rl/train.py --task=Template-Cobot-RL-v0 --headless --video
+python scripts/reinforcement_learning/rsl_rl/train.py --task=Template-Cobot-RL-v0 --headless --video
 ```
 
 Checkpoints and TensorBoard logs are written under
@@ -297,10 +302,10 @@ Checkpoints and TensorBoard logs are written under
 
 ```bash
 # Roll out the latest checkpoint
-python scripts/rsl_rl/play.py --task=Template-Cobot-RL-v0 --num_envs=50
+python scripts/reinforcement_learning/rsl_rl/play.py --task=Template-Cobot-RL-v0 --num_envs=50
 
 # Single env with pickup-debug CSV logging (phase, XY/Z error, finger, action)
-python scripts/rsl_rl/play.py --task=Template-Cobot-RL-v0 --num_envs=1 \
+python scripts/reinforcement_learning/rsl_rl/play.py --task=Template-Cobot-RL-v0 --num_envs=1 \
     --checkpoint <checkpoint_path> --pickup_debug --max_steps=800
 ```
 
@@ -308,16 +313,16 @@ Loads the latest checkpoint (or `--checkpoint`) and rolls out the policy, also
 exporting it to TorchScript (`policy.pt`) and ONNX (`policy.onnx`).
 
 > An `rl_games` training/eval path is also available, e.g.
-> `python scripts/rl_games/train.py --task=Template-Cobot-RL-v0`.
+> `python scripts/reinforcement_learning/rl_games/train.py --task=Template-Cobot-RL-v0`.
 
 ### 6. Manual control & debugging
 
-`scripts/manual.py` provides keyboard joint/gripper teleoperation plus a full
+`scripts/environments/teleoperation/manual.py` provides keyboard joint/gripper teleoperation plus a full
 state recorder (CSV/JSONL + waypoints) — useful for finding the correct grasp
 offset and validating reward terms:
 
 ```bash
-python scripts/manual.py --task=Template-Cobot-RL-v0 --num_envs=1
+python scripts/environments/teleoperation/manual.py --task=Template-Cobot-RL-v0 --num_envs=1
 ```
 
 ## Documentation

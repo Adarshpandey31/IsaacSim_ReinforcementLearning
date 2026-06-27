@@ -169,7 +169,7 @@ python -m pip install -e source/cobot
 most useful "is everything wired up?" check:
 
 ```bash
-python scripts/list_envs.py --keyword Cobot
+python scripts/environments/list_envs.py --keyword Cobot
 ```
 
 You should see the two registered environments:
@@ -278,7 +278,7 @@ finally agree on *where the cube will actually be held*. You can verify the
 offset at runtime with:
 
 ```bash
-python scripts/debug_grasp_offset.py --task Template-Cobot-RL-v0 --num_envs 1
+python scripts/tools/debug_grasp_offset.py --task Template-Cobot-RL-v0 --num_envs 1
 # Prints wrist pose, virtual TCP pose, and the local offset (~[0, 0, 0.18]).
 ```
 
@@ -351,7 +351,7 @@ the gripper opens/closes, the cube exists as a rigid body, and the body/joint
 names are correct.
 
 ```bash
-python scripts/manual.py --task Template-Cobot-RL-v0 --num_envs 1
+python scripts/environments/teleoperation/manual.py --task Template-Cobot-RL-v0 --num_envs 1
 ```
 
 | Function | Keys |
@@ -371,10 +371,10 @@ Two more focused diagnostics:
 
 ```bash
 # Isolated gripper test: descend in tiny steps, close only, hold, tiny lift
-python scripts/gripper.py --task Template-Cobot-v0 --num_envs 1
+python scripts/tools/gripper.py --task Template-Cobot-v0 --num_envs 1
 
 # Print wrist vs TCP vs finger-body offsets
-python scripts/debug_grasp_offset.py --task Template-Cobot-RL-v0 --num_envs 1
+python scripts/tools/debug_grasp_offset.py --task Template-Cobot-RL-v0 --num_envs 1
 ```
 
 ---
@@ -388,14 +388,14 @@ not magically fix a bad TCP frame or gripper mapping.
 
 ```bash
 # Single robot — the strongest, most reliable demo
-python scripts/zero_agent.py --task Template-Cobot-v0 --num_envs 1
+python scripts/environments/state_machine/zero_agent.py --task Template-Cobot-v0 --num_envs 1
 
 # Multi-robot vectorized demo (per-environment state machine)
-python scripts/zero_agent_multi.py --task Template-Cobot-v0 --num_envs 16
+python scripts/environments/state_machine/zero_agent_multi.py --task Template-Cobot-v0 --num_envs 16
 ```
 
 > Note: `zero_agent.py` is **not** a zero-action dummy — it is the scripted
-> pick-and-place controller. (`scripts/random_agent.py` is the actual
+> pick-and-place controller. (`scripts/environments/random_agent.py` is the actual
 > random/dummy agent used only to sanity-check the action space.)
 
 **Phase flow:**
@@ -454,15 +454,15 @@ position, TCP→cube vector, gripper opening, and gripper-midpoint geometry.
 
 ```bash
 # Quick sanity run (few envs, few iterations)
-python scripts/rsl_rl/train.py --task Template-Cobot-RL-v0 \
+python scripts/reinforcement_learning/rsl_rl/train.py --task Template-Cobot-RL-v0 \
     --num_envs 8 --max_iterations 10 --headless --run_name sanity
 
 # Longer training run
-python scripts/rsl_rl/train.py --task Template-Cobot-RL-v0 \
+python scripts/reinforcement_learning/rsl_rl/train.py --task Template-Cobot-RL-v0 \
     --num_envs 256 --max_iterations 500 --headless --run_name pickup_v1
 
 # Playback with pickup-debug CSV logging
-python scripts/rsl_rl/play.py --task Template-Cobot-RL-v0 \
+python scripts/reinforcement_learning/rsl_rl/play.py --task Template-Cobot-RL-v0 \
     --num_envs 1 --checkpoint <checkpoint_path> --pickup_debug --max_steps 800
 ```
 
@@ -513,7 +513,7 @@ report and slides:
 | **Isaac Sim / Isaac Lab install complexity** | Examples/scripts failed until the env was sourced correctly | Validated setup via env listing; isolated path issues before debugging code |
 | **CUDA / driver / PyTorch mismatch** | GPU not available or sim crashes | Matched NVIDIA driver ↔ PyTorch CUDA wheel; confirmed `torch.cuda.is_available()` first |
 | **Custom task not visible** | Training command couldn't find the env | Registered `Template-Cobot-v0` and `Template-Cobot-RL-v0` via `gym.register` |
-| **Wrong training script path** | Python couldn't open the expected path | Used the real path `scripts/rsl_rl/train.py` |
+| **Wrong training script path** | Python couldn't open the expected path | Used the real path `scripts/reinforcement_learning/rsl_rl/train.py` |
 | **Action-dimension mismatch** | Scripts crashed assuming the wrong action length | Inspected `action_manager.active_terms`/dims at runtime; handled `[7]` and `[7,1]` layouts |
 | **No gripper action** | Arm moved but could not grasp | Added a binary gripper action on `finger_joint` |
 | **Wrist aligned instead of TCP** | Robot looked near the cube but missed the grasp | Added a virtual TCP via `FrameTransformerCfg` + the same IK `body_offset` |

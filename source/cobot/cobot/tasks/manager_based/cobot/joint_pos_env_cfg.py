@@ -29,8 +29,9 @@ GRASP_CENTER_OFFSET = [0.0, 0.0, 0.18]
 # table-top cube at z ~ 0.05 m and makes both differential-IK control and PPO
 # learning fail to descend onto the cube. The pose below pre-folds the elbow and
 # points wrist_3_link (and therefore the +0.18 m virtual TCP) downward over the
-# table, matching the home pose used by the scripted demo (scripts/zero_agent.py)
-# and the gripper diagnostic (scripts/gripper.py).
+# table, matching the home pose used by the scripted demo
+# (scripts/environments/state_machine/zero_agent.py) and the gripper diagnostic
+# (scripts/tools/gripper.py).
 # -------------------------------------------------------------------------
 UR10E_TASK_CFG = UR10e_ROBOTIQ_2F_85_CFG.copy()
 UR10E_TASK_CFG.init_state.joint_pos = {
