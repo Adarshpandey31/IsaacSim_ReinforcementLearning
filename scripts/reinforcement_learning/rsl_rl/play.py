@@ -122,11 +122,8 @@ import isaaclab_tasks  # noqa: F401
 from isaaclab_tasks.utils import get_checkpoint_path
 from isaaclab_tasks.utils.hydra import hydra_task_config
 
-# Import scripts/pickup_debug_logger.py
-SCRIPTS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if SCRIPTS_DIR not in sys.path:
-    sys.path.append(SCRIPTS_DIR)
-
+# pickup_debug_logger.py is a sibling of this script (same directory), so it is
+# already importable via the script's own directory on sys.path[0].
 try:
     from pickup_debug_logger import PickupDebugLogger
 except Exception:
@@ -272,7 +269,8 @@ def main(
     if args_cli.pickup_debug:
         if PickupDebugLogger is None:
             raise RuntimeError(
-                "Could not import PickupDebugLogger. Make sure this file exists:\nscripts/pickup_debug_logger.py"
+                "Could not import PickupDebugLogger. Make sure this file exists:\n"
+                "scripts/reinforcement_learning/rsl_rl/pickup_debug_logger.py"
             )
 
         pickup_logger = PickupDebugLogger(
