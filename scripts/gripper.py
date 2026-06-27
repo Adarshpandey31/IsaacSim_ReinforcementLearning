@@ -44,7 +44,9 @@ INNER_RIGHT = "right_inner_finger"
 EE_BODY = "wrist_3_link"
 BASE_BODY = "base_link"
 GRIPPER_JOINT = "finger_joint"
-CUBE_PATH = "/World/envs/env_0/Cube"
+# The cube is spawned at "{ENV_REGEX_NS}/Object" (see joint_pos_env_cfg.py),
+# which resolves to /World/envs/env_0/Object — NOT ".../Cube".
+CUBE_PATH = "/World/envs/env_0/Object"
 
 
 def banner(phase: Phase):

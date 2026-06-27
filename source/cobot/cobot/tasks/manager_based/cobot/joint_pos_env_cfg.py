@@ -21,16 +21,27 @@ from .lift_env_cfg import LiftEnvCfg
 GRASP_CENTER_OFFSET = [0.0, 0.0, 0.18]
 
 
-# Task-specific UR10e + Robotiq 2F-85 home pose
+# -------------------------------------------------------------------------
+# Task-specific UR10e + Robotiq 2F-85 home pose.
+#
+# IMPORTANT: do NOT leave the arm joints at all-zeros. A zero pose extends the
+# UR10e horizontally at shoulder height, which is singular/unreachable for a
+# table-top cube at z ~ 0.05 m and makes both differential-IK control and PPO
+# learning fail to descend onto the cube. The pose below pre-folds the elbow and
+# points wrist_3_link (and therefore the +0.18 m virtual TCP) downward over the
+# table, matching the home pose used by the scripted demo (scripts/zero_agent.py)
+# and the gripper diagnostic (scripts/gripper.py).
+# -------------------------------------------------------------------------
 UR10E_TASK_CFG = UR10e_ROBOTIQ_2F_85_CFG.copy()
 UR10E_TASK_CFG.init_state.joint_pos = {
     "shoulder_pan_joint": 0.0,
-    "shoulder_lift_joint": 0.0,
-    "elbow_joint": 0.0,
-    "wrist_1_joint": 0.0,
-    "wrist_2_joint": 0.0,
+    "shoulder_lift_joint": -1.20,
+    "elbow_joint": 1.40,
+    "wrist_1_joint": -1.60,
+    "wrist_2_joint": -1.57,
     "wrist_3_joint": 0.0,
-    "finger_joint": 0.00,
+    # Robotiq 2F-85: slightly open at start so the cube can enter the jaws.
+    "finger_joint": 0.03,
     ".*_inner_finger_joint": 0.0,
     ".*_inner_finger_knuckle_joint": 0.0,
     ".*_outer_.*_joint": 0.0,
