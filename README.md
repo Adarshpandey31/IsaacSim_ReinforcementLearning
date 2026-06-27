@@ -72,8 +72,17 @@ motion would behave: hover → align → descend → grasp → lift.
 - **PPO training** via [RSL-RL](https://github.com/leggedrobotics/rsl_rl)
   (primary), with an [rl_games](https://github.com/Denys88/rl_games) config also
   provided. Massively parallel GPU simulation (32+ environments).
-- **Developer tooling** — manual teleop with a full state recorder, zero/random
-  dummy agents, grasp-offset debugging, and environment listing.
+- **Scripted baseline** — a deterministic state-machine pick-and-place
+  controller (single- and multi-robot) that proves the task is physically
+  solvable and serves as the reference behavior for reward design.
+- **Developer tooling** — manual teleop with a full state recorder, a random
+  dummy agent for action-space checks, gripper and grasp-offset diagnostics, a
+  pickup-debug CSV logger, and environment listing.
+
+> **New here? Read the [Project Guide](docs/PROJECT_GUIDE.md)** — a full
+> walkthrough from Isaac Sim install → CUDA/driver setup → world creation →
+> robot & physics → manual & scripted control → RL, plus every issue faced and
+> how it was solved.
 
 ## How It Works
 
@@ -185,12 +194,17 @@ IsaacSim_ReinforcementLearning/
 │           ├── agents/                 # RSL-RL & rl_games PPO configs
 │           └── mdp/                    # observations, rewards, terminations, ik
 ├── scripts/
-│   ├── list_envs.py                    # List registered tasks
-│   ├── zero_agent.py / random_agent.py # Dummy agents (env sanity checks)
+│   ├── list_envs.py                    # List/verify registered tasks
+│   ├── zero_agent.py                   # Scripted state-machine pick-and-place (single robot)
+│   ├── zero_agent_multi.py             # Scripted pick-and-place (vectorized multi-robot)
+│   ├── random_agent.py                 # Random/dummy agent (action-space sanity check)
 │   ├── manual.py                       # Keyboard teleop + state/debug recorder
-│   ├── gripper.py / debug_grasp_offset.py
-│   ├── rsl_rl/{train,play,cli_args}.py # RSL-RL training & evaluation
+│   ├── gripper.py                      # Isolated gripper grasp diagnostic
+│   ├── debug_grasp_offset.py           # Wrist vs virtual-TCP offset check
+│   ├── pickup_debug_logger.py          # CSV logger used by play.py --pickup_debug
+│   ├── rsl_rl/{train,play,cli_args}.py # RSL-RL (PPO) training & evaluation
 │   └── rl_games/{train,play}.py        # rl_games training & evaluation
+├── docs/PROJECT_GUIDE.md               # End-to-end project walkthrough
 ├── IsaacSim_Cornerstone_Report.pdf     # Project report
 ├── IsaacSim_Cornerstone_ppt.pdf        # Project slides
 ├── pyproject.toml                      # Ruff / pyright / pytest config
@@ -238,17 +252,32 @@ python scripts/list_envs.py
 
 ### 2. Sanity-check the environment
 
-Run dummy agents to confirm the scene and action spaces are wired correctly:
+Run the random/dummy agent to confirm the scene and action spaces are wired
+correctly, and print the offsets that fix the wrist-vs-TCP issue:
 
 ```bash
-# Zero-action agent
-python scripts/zero_agent.py --task=Template-Cobot-RL-v0
-
-# Random-action agent
+# Random-action agent (action-space sanity check)
 python scripts/random_agent.py --task=Template-Cobot-RL-v0
+
+# Verify the virtual TCP offset (~[0, 0, 0.18] from wrist_3_link)
+python scripts/debug_grasp_offset.py --task=Template-Cobot-RL-v0 --num_envs=1
 ```
 
-### 3. Train a policy
+### 3. Run the scripted pick-and-place demo
+
+`zero_agent.py` is the **deterministic state-machine controller** (not a
+zero-action dummy) — it is the most reliable demonstration of the full
+pick-and-place sequence. It runs on the absolute-IK task `Template-Cobot-v0`:
+
+```bash
+# Single robot (strongest, most reliable demo)
+python scripts/zero_agent.py --task=Template-Cobot-v0 --num_envs=1
+
+# Multi-robot vectorized demo (per-environment state machine)
+python scripts/zero_agent_multi.py --task=Template-Cobot-v0 --num_envs=16
+```
+
+### 4. Train a policy
 
 ```bash
 # Headless, many parallel envs (fastest):
@@ -264,18 +293,24 @@ python scripts/rsl_rl/train.py --task=Template-Cobot-RL-v0 --headless --video
 Checkpoints and TensorBoard logs are written under
 `logs/rsl_rl/cobot_pick_place/`.
 
-### 4. Play / evaluate a trained policy
+### 5. Play / evaluate a trained policy
 
 ```bash
+# Roll out the latest checkpoint
 python scripts/rsl_rl/play.py --task=Template-Cobot-RL-v0 --num_envs=50
+
+# Single env with pickup-debug CSV logging (phase, XY/Z error, finger, action)
+python scripts/rsl_rl/play.py --task=Template-Cobot-RL-v0 --num_envs=1 \
+    --checkpoint <checkpoint_path> --pickup_debug --max_steps=800
 ```
 
-Loads the latest checkpoint for the experiment and rolls out the policy.
+Loads the latest checkpoint (or `--checkpoint`) and rolls out the policy, also
+exporting it to TorchScript (`policy.pt`) and ONNX (`policy.onnx`).
 
 > An `rl_games` training/eval path is also available, e.g.
 > `python scripts/rl_games/train.py --task=Template-Cobot-RL-v0`.
 
-### 5. Manual control & debugging
+### 6. Manual control & debugging
 
 `scripts/manual.py` provides keyboard joint/gripper teleoperation plus a full
 state recorder (CSV/JSONL + waypoints) — useful for finding the correct grasp
@@ -287,11 +322,11 @@ python scripts/manual.py --task=Template-Cobot-RL-v0 --num_envs=1
 
 ## Documentation
 
-A detailed write-up of the approach, experiments, and results is included in the
-repository:
-
-- **[IsaacSim_Cornerstone_Report.pdf](IsaacSim_Cornerstone_Report.pdf)** — full project report
-- **[IsaacSim_Cornerstone_ppt.pdf](IsaacSim_Cornerstone_ppt.pdf)** — presentation slides
+- **[Project Guide](docs/PROJECT_GUIDE.md)** — full end-to-end walkthrough:
+  Isaac Sim install, CUDA/driver selection, world creation, robot + physics,
+  manual & scripted control, RL, and the complete issues-and-solutions log.
+- **[IsaacSim_Cornerstone_Report.pdf](IsaacSim_Cornerstone_Report.pdf)** — formal project report.
+- **[IsaacSim_Cornerstone_ppt.pdf](IsaacSim_Cornerstone_ppt.pdf)** — presentation slides.
 
 ## Optional: IDE & Omniverse Setup
 

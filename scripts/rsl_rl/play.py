@@ -57,7 +57,9 @@ parser.add_argument(
 )
 parser.add_argument("--debug_env_id", type=int, default=0, help="Environment index to log.")
 parser.add_argument("--debug_hover_height", type=float, default=0.18)
-parser.add_argument("--debug_grasp_height_offset", type=float, default=0.035)
+# Matches the grasp-height offset used by the reward terms in lift_env_cfg.py
+# (see report: visual grasp occurs at tcp-cube z ~ 0.070 m, not 0.035 m).
+parser.add_argument("--debug_grasp_height_offset", type=float, default=0.070)
 parser.add_argument("--debug_close_threshold", type=float, default=0.10)
 parser.add_argument(
     "--debug_target_quat",
